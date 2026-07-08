@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>My casa</title>
+<style>
+  *{margin:0;padding:0;box-sizing:border-box}
+  html,body{height:100%;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;background:#f4f2ee;color:#2c2c2a}
+  header{padding:18px 22px 12px;text-align:center}
+  header h1{font-size:22px;font-weight:600;letter-spacing:.2px}
+  header p{font-size:14px;color:#65635e;margin-top:4px}
+  .legend{display:flex;gap:16px;flex-wrap:wrap;justify-content:center;margin:12px auto 0;max-width:900px;font-size:13px;color:#65635e}
+  .legend span{display:flex;align-items:center;gap:6px}
+  .legend i{width:13px;height:13px;border-radius:3px;display:inline-block}
+  .hint{margin-left:0}
+  #wrap{width:100%;height:calc(100vh - 150px);min-height:420px;position:relative;touch-action:none;cursor:grab}
+  canvas{display:block}
+  footer{position:fixed;bottom:8px;width:100%;text-align:center;font-size:12px;color:#9a988f;pointer-events:none}
+</style>
+</head>
+<body>
+<header>
+  <h1>My casa</h1>
+  <p>Plano 3D interactivo · arrastra para girar · rueda / pellizca para acercar</p>
+  <div class="legend">
+    <span><i style="background:#cecbf6"></i>Cuarto principal</span>
+    <span><i style="background:#e8dcc6"></i>Social / sala</span>
+    <span><i style="background:#f3ead9"></i>Cocina-comedor</span>
+    <span><i style="background:#d8ece6"></i>Baños</span>
+    <span><i style="background:#e3e6ea"></i>Lavandería</span>
+    <span><i style="background:#4aa3e0"></i>Piscina</span>
+    <span><i style="background:#d0ccc2"></i>Cochera</span>
+  </div>
+</header>
+<div id="wrap"></div>
+<footer>My casa · modelo 3D</footer>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+(function(){
+const wrap=document.getElementById('wrap');
+function dims(){return {w:wrap.clientWidth,h:wrap.clientHeight};}
+let {w:W,h:H}=dims();
+const scene=new THREE.Scene();
+const cam=new THREE.PerspectiveCamera(45,W/H,0.1,400);
+const rnd=new THREE.WebGLRenderer({antialias:true,alpha:true});
+rnd.setSize(W,H);rnd.setPixelRatio(Math.min(devicePixelRatio,2));
+wrap.appendChild(rnd.domElement);
+scene.add(new THREE.AmbientLight(0xffffff,0.8));
+const dl=new THREE.DirectionalLight(0xffffff,0.68);dl.position.set(10,20,8);scene.add(dl);
+const dl2=new THREE.DirectionalLight(0xffffff,0.32);dl2.position.set(-10,12,-8);scene.add(dl2);
+const world=new THREE.Group();const pivot=new THREE.Group();pivot.add(world);scene.add(pivot);
+const CX=6,CZ=3.5;world.position.set(-CX,0,-CZ);
+
+function mat(c,o){return new THREE.MeshLambertMaterial(o?{color:c,transparent:true,opacity:o}:{color:c});}
+function floor(x1,z1,x2,z2,c,y){const g=new THREE.BoxGeometry(x2-x1,0.06,z2-z1);const m=new THREE.Mesh(g,mat(c));m.position.set((x1+x2)/2,(y||0)+0.03,(z1+z2)/2);world.add(m);}
+function box(x1,z1,x2,z2,y0,h,c,o){const g=new THREE.BoxGeometry(x2-x1,h,z2-z1);const m=new THREE.Mesh(g,mat(c,o));m.position.set((x1+x2)/2,y0+h/2,(z1+z2)/2);world.add(m);}
+function post(x,z,y0,y1,r,c){const g=new THREE.CylinderGeometry(r,r,y1-y0,12);const m=new THREE.Mesh(g,mat(c));m.position.set(x,(y0+y1)/2,z);world.add(m);}
+function knob(x,y,z,c){const g=new THREE.SphereGeometry(0.05,10,8);const m=new THREE.Mesh(g,mat(c));m.position.set(x,y,z);world.add(m);}
+function W_(x1,z1,x2,z2,h){box(x1,z1,x2,z2,0,h||1.4,0xf0eee7);}
+function winP(x1,z1,x2,z2){box(x1,z1,x2,z2,0.55,0.6,0x8fc7e8,0.55);}
+function ac(x1,z1,x2,z2){box(x1,z1,x2,z2,1.12,0.2,0xf7f7f4);box(x1,z1-0.005,x2,z1+0.02,1.14,0.05,0x8a9096);}
+function tv(x1,z1,x2,z2,y0){box(x1,z1,x2,z2,y0,0.62,0x20232a);box(x1+0.03,z1+0.03,x2-0.03,z2-0.03,y0+0.05,0.5,0x3a5a72);}
+function tvW(x1,y1,x2,y2,z,d){box(x1,z-d,x2,z+d,y1,y2-y1,0x20232a);box(x1+0.04,z-d*0.4,x2-0.04,z+d*0.4,y1+0.05,y2-y1-0.1,0x3a5a72);}
+function fauc(x,z){post(x,z,0.70,1.06,0.03,0xc7ccd0);box(x-0.035,z-0.34,x+0.035,z-0.02,1.0,0.055,0xc7ccd0);post(x,z-0.31,0.9,1.02,0.022,0xc7ccd0);box(x+0.07,z-0.04,x+0.16,z+0.04,0.8,0.05,0x6f7377);box(x-0.03,z-0.34,x+0.03,z-0.28,0.7,0.2,0x9fd4ea,0.4);}
+function shower(x1,z1,x2,z2){box(x1,z1,x2,z2,0.05,0.04,0xbfe0e6);var cx=x1+0.18,cz=z1+0.18;post(cx,cz,0.06,1.34,0.032,0xc7ccd0);box(cx-0.035,cz-0.035,cx+0.62,cz+0.035,1.28,0.06,0xc7ccd0);post(cx+0.57,cz,1.12,1.26,0.17,0xc7ccd0);box(cx+0.42,cz-0.14,cx+0.72,cz+0.14,0.2,0.92,0x9fd4ea,0.34);}
+function label(txt,x,y,z,s,col){const c=document.createElement('canvas');c.width=256;c.height=64;const cx=c.getContext('2d');cx.fillStyle=col||'rgba(255,255,255,0.9)';cx.beginPath();if(cx.roundRect){cx.roundRect(4,16,248,32,9);}else{cx.rect(4,16,248,32);}cx.fill();cx.fillStyle=col?'#ffffff':'#2c2c2a';cx.font='500 24px sans-serif';cx.textAlign='center';cx.textBaseline='middle';cx.fillText(txt,128,33);const tx=new THREE.CanvasTexture(c);tx.anisotropy=4;const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:tx,transparent:true,depthTest:false}));sp.scale.set(s||2.1,(s||2.1)*0.25,1);sp.position.set(x,y,z);world.add(sp);}
+function bed(x1,z1,x2,z2,c){box(x1,z1,x2,z2,0.05,0.25,0x8a5a34);box(x1,z1,x2,z2,0.30,0.16,c);box(x1,z1,x2,(z1*0.72+z2*0.28),0.30,0.22,0xffffff);}
+function minibar(x1,z1,x2,z2){box(x1,z1,x2,z2,0.05,0.55,0x8a5a34);box(x1-0.02,z1-0.02,x2+0.02,z2+0.02,0.60,0.05,0xded7c6);}
+function washer(x1,z1,x2,z2,c){box(x1,z1,x2,z2,0.05,0.85,0xf2f2ee);box(x1+0.06,z1-0.01,x2-0.06,z1+0.02,0.45,0.24,c,0.75);}
+function pila(x1,z1,x2,z2){box(x1,z1,x2,z2,0.05,0.6,0xd4d1c6);box(x1+0.06,z1+0.06,x2-0.06,z2-0.06,0.5,0.12,0x9c998e);fauc(x1+0.4,z2-0.12);}
+function toilet(x,z){box(x,z,x+0.34,z+0.42,0.06,0.44,0xf4f4f0);}
+function car(x,z,c){box(x,z,x+3.9,z+1.9,0.18,0.55,c);box(x+0.95,z+0.22,x+2.9,z+1.68,0.7,0.42,0x33343a,0.85);box(x+0.2,z+0.05,x+0.7,z+0.35,0.05,0.16,0x222);box(x+0.2,z+1.55,x+0.7,z+1.85,0.05,0.16,0x222);box(x+3.2,z+0.05,x+3.7,z+0.35,0.05,0.16,0x222);box(x+3.2,z+1.55,x+3.7,z+1.85,0.05,0.16,0x222);}
+function doorZ(wx,z1,z2,into,c){var w=z2-z1;box(wx-0.05,z1-0.03,wx+0.05,z1+0.03,0,1.32,0xe0dccf);box(wx-0.05,z2-0.03,wx+0.05,z2+0.03,0,1.32,0xe0dccf);box(wx-0.05,z1-0.03,wx+0.05,z2+0.03,1.28,0.09,0xe0dccf);var xe=wx+into*(w*0.92);box(Math.min(wx,xe),z1-0.03,Math.max(wx,xe),z1+0.03,0.05,1.24,c||0x9a6b3f);knob(xe-into*0.1,0.62,z1,0xcaa04a);}
+function doorX(wz,x1,x2,into,c){var w=x2-x1;box(x1-0.03,wz-0.05,x1+0.03,wz+0.05,0,1.32,0xe0dccf);box(x2-0.03,wz-0.05,x2+0.03,wz+0.05,0,1.32,0xe0dccf);box(x1-0.03,wz-0.05,x2+0.03,wz+0.05,1.28,0.09,0xe0dccf);var ze=wz+into*(w*0.92);box(x1-0.03,Math.min(wz,ze),x1+0.03,Math.max(wz,ze),0.05,1.24,c||0x9a6b3f);knob(x1,0.62,ze-into*0.1,0xcaa04a);}
+function doubleZ(wx,z1,zm,z2,into){doorZ(wx,z1,zm,into);doorZ(wx,z2,zm,into);}
+
+floor(0,0,10.5,12,0xf1ece0);
+floor(0,0,6.6,7.2,0xe8dcc6);
+floor(6.6,0,10.5,5.0,0xf3ead9);
+floor(6.6,5.0,10.5,7.2,0xeae3d3);
+floor(0,7.2,4.3,12,0xeceae2);
+floor(4.3,7.2,8.6,12,0xeceae2);
+floor(8.6,7.2,10.5,12,0xe3e6ea);
+floor(10.5,0,18,12,0xcecbf6);
+
+W_(0,0,10.5,0);W_(0,12,18,12);W_(0,0,0,4.0);W_(0,6.0,0,12);W_(18,0,18,12);W_(10.5,0,18,0);W_(10.5,0,10.5,7.2);W_(10.5,8.6,10.5,12);
+W_(6.6,0,6.6,2.0);W_(6.6,3.0,6.6,5.0);
+W_(6.6,5.0,10.5,5.0);
+W_(0,7.2,3.3,7.2);W_(3.9,7.2,5.0,7.2);W_(5.9,7.2,8.9,7.2);W_(9.9,7.2,10.5,7.2);
+W_(4.3,7.2,4.3,12);W_(8.6,7.2,8.6,12);
+W_(2.4,10.0,2.4,12);W_(2.4,10.0,4.3,10.0);W_(6.2,10.0,6.2,12);W_(4.3,10.0,6.2,10.0);
+
+winP(1.0,0,3.0,0);winP(8.0,0,9.5,0);winP(13.5,12,16.5,12);winP(18,4.0,18,7.0);
+winP(0,8.5,0,10.5);winP(9.2,12,10.2,12);
+
+box(10.55,0.05,11.0,11.9,0,1.4,0x7f77dd);
+box(10.5,11.55,18,12,0,1.4,0x9089e0);
+bed(12.6,9.4,16.4,11.7,0xafa9ec);
+box(11.9,9.0,12.2,11.6,0.30,0.5,0x9a6b3f);box(16.7,9.0,17.0,11.6,0.30,0.5,0x9a6b3f);
+box(12.6,0.2,15.4,0.55,0.05,0.4,0x8a5a34);tv(12.7,0.08,15.3,0.17,0.62);
+minibar(17.2,5.0,17.9,7.6);ac(15.6,11.9,17.2,11.98);
+W_(13.6,0.05,13.6,4.2);W_(13.6,4.2,18,4.2);
+floor(13.6,0.05,18,4.2,0xd8ece6);
+box(13.68,0.13,14.2,0.62,0.06,0.45,0xf4f4f0);fauc(13.95,0.6);shower(16.9,3.2,17.9,4.15);
+label('Principal',14.2,2.1,8.6,2.7);label('Ba\u00f1o',15.9,1.75,2.0,1.6);
+
+bed(0.9,7.7,3.4,9.6,0xb5d4f4);
+box(0.15,10.4,0.5,11.7,0.05,1.15,0x9a6b3f);
+ac(1.3,7.28,3.2,7.36);tv(1.4,7.24,3.1,7.32,0.55);
+floor(2.4,10.0,4.3,11.94,0xd8ece6);toilet(3.9,11.5);shower(2.45,10.05,3.35,11.0);box(3.55,10.1,4.05,10.55,0.06,0.42,0xf4f4f0);fauc(3.8,10.5);
+label('Cuarto 2',1.9,1.85,8.6,2.2);label('Ba\u00f1o',3.4,1.4,11.2,1.3);
+
+bed(5.0,7.7,7.5,9.6,0x9fe1cb);
+box(8.15,10.4,8.5,11.7,0.05,1.15,0x9a6b3f);
+ac(5.4,7.28,7.3,7.36);tv(5.5,7.24,7.2,7.32,0.55);
+floor(4.4,10.0,6.2,11.94,0xd8ece6);toilet(4.5,11.5);shower(5.35,10.05,6.15,11.0);box(4.45,10.1,4.95,10.55,0.06,0.42,0xf4f4f0);fauc(4.7,10.5);
+label('Cuarto 3',6.6,1.85,8.6,2.2);label('Ba\u00f1o',5.3,1.4,11.2,1.3);
+
+box(0.6,0.9,3.2,3.5,0.05,0.5,0x6f7377);box(0.6,0.9,3.2,1.4,0.5,0.35,0x888781);
+box(4.3,0.15,5.9,0.55,0.05,0.4,0x8a5a34);tvW(0.6,0.62,1.6,1.18,3.4,0.06);
+box(1.0,4.8,4.6,5.6,0.05,0.28,0x9a6b3f);
+box(1.4,4.95,2.0,5.45,0.33,0.42,0xd3d1c7);box(2.1,4.95,2.7,5.45,0.33,0.42,0xd3d1c7);box(2.8,4.95,3.4,5.45,0.33,0.42,0xd3d1c7);box(3.5,4.95,4.1,5.45,0.33,0.42,0xd3d1c7);
+minibar(0.5,5.9,0.9,7.0);ac(3.0,0.02,4.0,0.1);
+label('Sala',2.6,1.55,2.6,1.9);
+
+box(10.0,0.3,10.42,4.7,0.05,0.72,0x8a5a34);box(9.95,0.25,10.45,4.75,0.72,0.06,0xded7c6);
+box(9.95,0.25,10.0,4.75,0.79,0.55,0x8fbf9e);
+box(10.0,1.8,10.4,2.7,0.70,0.06,0x9aa0a6);fauc(10.25,2.62);
+box(9.98,0.3,10.42,4.7,1.16,0.34,0x8a5a34);
+box(6.9,0.25,9.9,0.7,0.05,0.72,0x8a5a34);box(6.85,0.2,9.95,0.75,0.72,0.06,0xded7c6);
+box(6.9,0.2,9.9,0.75,0.79,0.5,0x8fbf9e);
+box(7.0,0.3,7.5,1.5,0.05,1.5,0x9aa0a6);
+box(7.5,2.6,9.3,4.5,0.05,0.4,0x9a6b3f);box(7.45,2.55,9.35,4.55,0.40,0.05,0xc9a86f);
+box(7.6,2.15,8.0,2.55,0.4,0.42,0xd3d1c7);box(8.8,2.15,9.2,2.55,0.4,0.42,0xd3d1c7);box(7.6,4.55,8.0,4.95,0.4,0.42,0xd3d1c7);box(8.8,4.55,9.2,4.95,0.4,0.42,0xd3d1c7);
+label('Cocina - comedor',8.2,1.55,6.0,2.8);
+
+pila(8.75,7.35,10.35,8.45);
+washer(8.8,8.7,9.45,9.4,0x85b7eb);washer(9.6,8.7,10.25,9.4,0xdddad2);
+box(8.75,9.8,10.35,10.2,0.05,0.5,0x9a6b3f);box(8.7,9.75,10.4,10.25,0.55,0.05,0xded7c6);
+label('Lavander\u00eda',9.5,1.75,11.0,2.4);
+
+doorX(0,2.4,4.0,1);
+doorZ(6.6,2.0,3.0,1);
+doorX(7.2,3.3,3.9,1);
+doorX(7.2,5.0,5.9,1);
+doorZ(13.6,1.2,2.4,1);
+doorX(7.2,8.9,9.9,-1);
+doubleZ(0,4.0,5.0,6.0,1);
+doorZ(10.5,5.6,6.8,-1,0x7d5430);
+
+floor(-7.5,0.6,-0.4,10.5,0xd0ccc2);
+post(-7.3,0.9,0,1.95,0.09,0xe9e7e0);post(-0.7,0.9,0,1.95,0.09,0xe9e7e0);post(-7.3,10.2,0,1.95,0.09,0xe9e7e0);post(-0.7,10.2,0,1.95,0.09,0xe9e7e0);
+box(-7.6,0.5,-0.35,10.6,1.95,0.14,0xf0eee7);
+car(-6.6,1.4,0x2c2c2a);car(-6.6,4.2,0xd4d1c7);
+label('PELUCHIN',-4.65,1.15,2.35,2.0,'rgba(30,30,32,0.92)');
+label('Cochera',-3.4,2.35,3.0,1.9);
+
+floor(11.2,-5.0,17.2,-0.3,0xdcc9a8);
+box(12.0,-4.4,16.4,-0.9,0.02,0.16,0xcfcabf);
+box(12.15,-4.25,16.25,-1.05,0.0,0.16,0x2f9fd6);
+box(12.15,-4.25,16.25,-1.05,0.02,0.10,0x4aa3e0,0.85);
+box(11.5,-4.7,12.2,-4.0,0.02,0.18,0xece9df);box(11.5,-4.85,12.2,-4.7,0.20,0.35,0xece9df);
+box(11.5,-3.6,12.2,-2.9,0.02,0.18,0xece9df);box(11.5,-3.75,12.2,-3.6,0.20,0.35,0xece9df);
+post(16.7,-0.9,0,1.3,0.08,0x7a5a3a);box(16.2,-1.4,17.2,-0.4,1.3,0.5,0x639922);
+label('Piscina',14.2,0.9,-2.6,2.0);
+
+let theta=0.62,phi=0.85,radius=46,auto=true;
+function place(){cam.position.set(radius*Math.sin(phi)*Math.sin(theta),radius*Math.cos(phi),radius*Math.sin(phi)*Math.cos(theta));cam.lookAt(0,0,0);}
+place();
+let drag=false,px=0,py=0;
+wrap.addEventListener('pointerdown',e=>{drag=true;auto=false;px=e.clientX;py=e.clientY;wrap.style.cursor='grabbing';wrap.setPointerCapture(e.pointerId);});
+wrap.addEventListener('pointermove',e=>{if(!drag)return;theta-=(e.clientX-px)*0.008;phi=Math.max(0.2,Math.min(1.45,phi-(e.clientY-py)*0.006));px=e.clientX;py=e.clientY;place();});
+wrap.addEventListener('pointerup',()=>{drag=false;wrap.style.cursor='grab';});
+wrap.addEventListener('pointercancel',()=>{drag=false;wrap.style.cursor='grab';});
+wrap.addEventListener('wheel',e=>{e.preventDefault();radius=Math.max(14,Math.min(74,radius+e.deltaY*0.03));place();},{passive:false});
+// pinch zoom
+let pd=0;
+wrap.addEventListener('touchmove',function(e){if(e.touches.length===2){var dx=e.touches[0].clientX-e.touches[1].clientX,dy=e.touches[0].clientY-e.touches[1].clientY;var d=Math.hypot(dx,dy);if(pd){radius=Math.max(14,Math.min(74,radius-(d-pd)*0.05));place();}pd=d;e.preventDefault();}},{passive:false});
+wrap.addEventListener('touchend',function(){pd=0;});
+function loop(){requestAnimationFrame(loop);if(auto){theta+=0.0018;place();}rnd.render(scene,cam);}
+loop();
+window.addEventListener('resize',()=>{const d=dims();W=d.w;H=d.h;cam.aspect=W/H;cam.updateProjectionMatrix();rnd.setSize(W,H);});
+})();
+</script>
+</body>
+</html>
